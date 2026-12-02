@@ -187,7 +187,9 @@ def eliminar_unitarias(inicial, g, passos):
     nova = {}
     for a in g:
         nova[a] = []
-        for b in fecho[a]:
+        # a própria variável primeiro, depois o fecho em ordem alfabética
+        # (um set não tem ordem fixa, e o resultado mudaria a cada execução)
+        for b in [a] + sorted(fecho[a] - {a}):
             for p in g.get(b, []):
                 if len(p) == 1 and eh_nt(p[0]):
                     continue  # ignora unitárias
