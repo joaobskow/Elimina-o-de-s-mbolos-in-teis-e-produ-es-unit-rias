@@ -1,106 +1,180 @@
-# Simplificador de GLC — símbolos inúteis, produções ε e unitárias
+# Simplificador de Gramáticas Livres de Contexto
 
-Trabalho de Linguagens Formais e Compiladores (UNISC). Python 3, só biblioteca padrão (Tkinter).
+> Aplicação acadêmica em Python para demonstrar a simplificação de GLCs, com interface gráfica e visualização das etapas.
 
-## Como rodar
-```
-python app.py      # interface gráfica
-python testes.py   # testes
-```
-Digite a gramática (`S -> aAb | B | ε`, maiúscula = não-terminal, 1ª linha = símbolo inicial),
-clique em **Executar algoritmo** e navegue pelas etapas com **Anterior / Próxima**.
+<p align="center">
+  <strong>Python 3 · Tkinter · Linguagens Formais e Compiladores</strong>
+</p>
 
-## Estrutura
-- `glc.py` — algoritmos (sem interface). Cada função registra os passos em uma lista.
-- `app.py` — interface Tkinter; só mostra o que `glc.simplificar()` devolve.
-- `testes.py` — testes básicos.
+## Índice
 
-## Guia para explicar cada função na apresentação
+- [Sobre](#sobre)
+- [Começar](#começar)
+- [Exemplo](#exemplo)
+- [Como funciona](#como-funciona)
+- [Guia de funções](#guia-de-funções)
+- [Estrutura](#estrutura)
+- [Complexidade](#complexidade)
+- [Limitações](#limitações)
+- [Testes](#testes)
 
-Esta seção acompanha a implementação e pode ser usada como roteiro para explicar
-o papel de cada função, desde a leitura da entrada até a exibição do resultado.
+## Sobre
 
-### `glc.py` — representação e algoritmos
+O Simplificador de GLC recebe uma gramática, aplica transformações para remover produções e símbolos desnecessários e mostra o resultado de cada etapa. A interface apresenta explicações textuais para ajudar a acompanhar o algoritmo.
 
-| Função | O que faz | Como explicar |
-| --- | --- | --- |
-| `parse(texto)` | Lê as linhas e cria a representação interna `{não_terminal: produções}`. | “Transformamos o texto digitado em dados que os algoritmos conseguem percorrer. A primeira regra determina o símbolo inicial; cada alternativa vira uma lista de símbolos.” |
-| `formatar(inicial, g)` | Converte o dicionário de volta para texto, começando pelo símbolo inicial. | “Depois de cada transformação, esta função reconstrói uma gramática legível para mostrar ao usuário.” |
-| `copia(g)` | Faz cópia independente do dicionário e de suas listas de produções. | “As etapas podem montar uma nova gramática sem alterar acidentalmente a estrutura recebida.” |
-| `eh_nt(s)` | Reconhece um não-terminal segundo a convenção adotada: uma letra maiúscula. | “Usamos essa regra para distinguir variáveis da gramática de símbolos terminais.” |
-| `anulaveis(g)` | Calcula o conjunto de não-terminais que derivam ε, iterando até estabilizar. | “Primeiro identifica regras ε explícitas; depois encontra, em rodadas, variáveis cujas produções são compostas somente por variáveis anuláveis.” |
-| `eliminar_epsilon(inicial, g, passos)` | Remove regras ε e cria variantes de cada produção omitindo subconjuntos de símbolos anuláveis. Se o inicial for anulável, cria um novo inicial que conserva ε na linguagem. | “Enumeramos todas as escolhas de manter ou remover ocorrências anuláveis. A nova variável inicial mantém a cadeia vazia sem deixar uma regra ε no símbolo inicial antigo.” |
-| `fecho_unitario(g)` | Para cada variável, percorre regras unitárias e encontra todas as variáveis alcançadas, inclusive em ciclos. | “É uma busca em grafo: as variáveis são nós e cada regra A → B é uma aresta.” |
-| `eliminar_unitarias(inicial, g, passos)` | Copia para cada variável as produções não unitárias das variáveis alcançadas pelo fecho e descarta regras unitárias. | “Assim, uma sequência como A → B → C passa a dar diretamente a A as alternativas não unitárias de C.” |
-| `geradores(g)` | Calcula por ponto fixo quais variáveis derivam alguma cadeia de terminais e guarda o histórico das rodadas. | “Uma variável é geradora quando alguma alternativa só contém terminais ou variáveis que já sabemos serem geradoras.” |
-| `eliminar_nao_geradores(inicial, g, passos)` | Remove as variáveis não geradoras e todas as produções que dependem delas. | “Uma regra que contém uma variável incapaz de terminar em terminais também não pode contribuir para uma palavra da linguagem.” |
-| `alcancaveis(inicial, g)` | Faz busca em largura a partir do símbolo inicial, seguindo variáveis encontradas nas produções. | “A busca marca tudo que pode participar de uma derivação iniciada pelo símbolo inicial.” |
-| `eliminar_inalcancaveis(inicial, g, passos)` | Remove variáveis que não foram visitadas pela busca; se o inicial já não existe, registra linguagem vazia. | “Depois de remover o que não gera palavras, descartamos o que não pode ser usado a partir do início.” |
-| `simplificar(texto)` | Executa parse, guarda a gramática original e aplica as quatro transformações na ordem definida, registrando texto, explicações e gramática de cada etapa. | “Esta função coordena o pipeline e devolve um histórico; a interface não reimplementa os algoritmos, apenas apresenta esse histórico.” |
+Projeto acadêmico da disciplina **Linguagens Formais e Compiladores (UNISC)**. Os algoritmos de simplificação são implementados neste projeto, sem bibliotecas externas para manipular gramáticas.
 
-### `app.py` — interface gráfica
+## Começar
 
-| Método | O que faz | Como explicar |
-| --- | --- | --- |
-| `App.__init__()` | Inicializa a janela, o estado de navegação e chama a montagem da tela. | “É o ponto de partida da interface e prepara a lista de etapas que será exibida.” |
-| `App._montar()` | Cria os campos de entrada, textos de explicação e resultado, além dos botões. | “Organiza visualmente entrada à esquerda e acompanhamento das etapas à direita.” |
-| `App.exemplo()` | Coloca no campo de entrada a gramática demonstrativa do projeto. | “Permite carregar rapidamente um caso pronto para demonstração.” |
-| `App.executar()` | Lê a entrada, chama `glc.simplificar()` e mostra uma caixa de erro se a gramática for inválida. | “A interface delega o processamento ao módulo de lógica e trata erros de entrada sem encerrar o programa.” |
-| `App.ir(d)` | Move o índice da etapa para frente ou para trás, limitando-o ao intervalo existente. | “Controla os botões Próxima e Anterior sem ultrapassar a primeira ou a última tela.” |
-| `App._set(widget, texto)` | Substitui o texto de um componente Tkinter que normalmente fica bloqueado para edição. | “Centraliza a atualização dos painéis de explicação e resultado.” |
-| `App.mostrar()` | Preenche os painéis com a etapa atual e habilita ou desabilita os botões conforme a posição. | “É a função que sincroniza a tela com o passo selecionado.” |
-| Bloco `if __name__ == "__main__"` | Inicia o loop de eventos somente quando `app.py` é executado diretamente. | “O loop mantém a janela aberta e responde às interações do usuário.” |
+**Requisito:** Python 3. A interface utiliza Tkinter, normalmente incluído nas distribuições padrão do Python.
 
-### `testes.py` — funções auxiliares
+No diretório do projeto, execute:
 
-| Função | O que faz |
-| --- | --- |
-| `final(texto)` | Executa a simplificação e devolve o texto da gramática da última etapa, facilitando as verificações. |
-| `conj(texto)` | Separa as linhas de uma gramática em um conjunto para comparar resultados sem depender da ordem das linhas. |
+~~~bash
+python app.py
+~~~
 
-Nos testes, cada `assert` compara o resultado esperado com o comportamento observado.
-Para apresentar um caso, mostre a entrada, explique a transformação relevante e
-aponte a verificação que confirma que regras proibidas foram removidas.
+Digite uma produção por linha, clique em **Executar algoritmo** e navegue usando **Anterior** e **Próxima**. Para executar os testes:
 
-## Teoria (para a apresentação)
-Simplificar uma GLC = obter uma gramática **equivalente** (mesma linguagem) sem partes desnecessárias.
-Usado como pré-processamento para a Forma Normal de Chomsky, CYK e análise sintática.
-
-**Ordem: ε → unitárias → inúteis.** Eliminar ε pode criar unitárias; eliminar unitárias pode deixar símbolos inúteis.
-
-### 1. Produções ε
-1. Anuláveis: `A` é anulável se `A -> ε` ou `A -> X1...Xn` com todos `Xi` anuláveis (ponto fixo).
-2. Para cada produção, gerar todas as versões removendo qualquer subconjunto de símbolos anuláveis.
-3. Remover as `A -> ε`. Se o inicial for anulável (ε ∈ L), cria-se `S' -> S | ε`.
-
-### 2. Produções unitárias (`A -> B`)
-1. Fecho unitário de `A` = {B | A ⇒* B só por unitárias}.
-2. Para cada `B` no fecho de `A`, copiar para `A` as produções **não unitárias** de `B`.
-3. Remover as unitárias.
-
-### 3. Símbolos inúteis
-- **Geradores:** `A` gera se alguma produção só tem terminais ou não-terminais já geradores (ponto fixo). Remover não geradores e produções que os usam.
-- **Alcançáveis:** busca (BFS) a partir de `S`. Remover o que não foi visitado.
-- Primeiro geradores, depois alcançáveis (ordem inversa pode deixar lixo).
-
-### Complexidade
-Com |G| = tamanho da gramática: geradores, alcançáveis e fecho unitário são polinomiais (O(|G|²) no pior caso com ponto fixo ingênuo, O(|G|) com contadores).
-Eliminação de ε pode gerar até 2^k variantes por produção (k = nº de símbolos anuláveis), mas é limitada pelo tamanho da produção.
+~~~bash
+python testes.py
+~~~
 
 ## Exemplo
-Entrada:
-```
+
+### Entrada
+
+~~~text
 S -> aAb | B | ε
 A -> aA | ε
 B -> C | b
 C -> cC
 D -> d
-```
-Saída final:
-```
+~~~
+
+### Resultado simplificado
+
+~~~text
 Z -> b | ε | aAb | ab
 A -> aA | a
-```
-(`C` não gera nada, `D` é inalcançável, `Z` é o novo inicial por S ser anulável.)
-#   E l i m i n a - o - d e - s - m b o l o s - i n - t e i s - e - p r o d u - e s - u n i t - r i a s  
- 
+~~~
+
+Neste caso, S é anulável, C não é gerador e D é inalcançável. A aplicação também mostra as gramáticas intermediárias.
+
+## Como funciona
+
+O objetivo é obter uma gramática equivalente — que gere a mesma linguagem — removendo:
+
+1. **Produções ε:** encontra os não-terminais anuláveis, cria variantes removendo ocorrências anuláveis e elimina as produções vazias. Se o inicial for anulável, um novo símbolo inicial preserva ε.
+2. **Produções unitárias:** calcula o fecho das regras A → B, copia as produções não unitárias alcançáveis e remove as unitárias. O fecho também trata ciclos.
+3. **Não geradores:** identifica por ponto fixo as variáveis que derivam cadeias de terminais e remove as demais, junto das produções que dependem delas.
+4. **Inalcançáveis:** faz uma busca em largura desde o símbolo inicial e remove as variáveis não visitadas.
+
+### Por que esta ordem?
+
+~~~text
+ε → unitárias → não geradores → inalcançáveis
+~~~
+
+A eliminação de ε pode criar novas produções unitárias, então as regras unitárias são removidas em seguida. Depois, eliminamos os símbolos que não derivam cadeias terminais. Por fim, uma busca a partir do inicial identifica os símbolos restantes que não podem ser usados. Assim, cada etapa considera as consequências das transformações anteriores.
+
+### Formato da entrada
+
+- Uma produção por linha, por exemplo: S → aSb | A | ε.
+- A primeira linha válida define o símbolo inicial.
+- Não-terminais são uma única letra maiúscula; os demais caracteres são terminais.
+- ε, & ou epsilon representam a produção vazia.
+- Espaços nos lados direitos são ignorados.
+
+## Guia de funções
+
+As docstrings correspondentes também estão junto das funções no código. As frases abaixo servem como roteiro para a apresentação.
+
+<details>
+<summary><strong>glc.py — leitura e representação</strong></summary>
+
+| Função | Responsabilidade | Como explicar |
+| --- | --- | --- |
+| parse(texto) | Lê a gramática e cria sua representação interna. | “Convertemos o texto em dados que os algoritmos conseguem percorrer.” |
+| formatar(inicial, g) | Converte a estrutura interna em texto legível. | “Reconstruímos a gramática para mostrar o resultado de cada etapa.” |
+| copia(g) | Copia o dicionário e as listas de produções. | “Cada etapa pode transformar os dados sem alterar a gramática recebida.” |
+| eh_nt(s) | Reconhece um não-terminal conforme a convenção do projeto. | “Uma letra maiúscula representa uma variável da gramática.” |
+
+</details>
+
+<details>
+<summary><strong>glc.py — algoritmos</strong></summary>
+
+| Função | Responsabilidade | Como explicar |
+| --- | --- | --- |
+| anulaveis(g) | Encontra por ponto fixo os não-terminais que derivam ε. | “Começamos pelas regras vazias e descobrimos os demais em rodadas.” |
+| eliminar_epsilon(inicial, g, passos) | Cria variantes omitindo símbolos anuláveis e trata o inicial anulável. | “Geramos as combinações de remoção e preservamos ε com um novo inicial quando necessário.” |
+| fecho_unitario(g) | Busca símbolos alcançáveis por regras unitárias. | “As variáveis são nós de um grafo e as regras unitárias são arestas.” |
+| eliminar_unitarias(inicial, g, passos) | Copia produções não unitárias pelo fecho e descarta as unitárias. | “Substituímos cadeias de regras unitárias pelas alternativas alcançadas.” |
+| geradores(g) | Calcula quais variáveis derivam cadeias de terminais e guarda as rodadas. | “Uma variável gera se alguma alternativa pode terminar em terminais.” |
+| eliminar_nao_geradores(inicial, g, passos) | Remove variáveis não geradoras e regras que dependem delas. | “Uma regra que usa uma variável incapaz de terminar não contribui para a linguagem.” |
+| alcancaveis(inicial, g) | Busca as variáveis alcançáveis a partir do símbolo inicial. | “Seguimos as produções começando pelo símbolo inicial.” |
+| eliminar_inalcancaveis(inicial, g, passos) | Remove variáveis que não foram alcançadas. | “Retiramos o que não participa de nenhuma derivação iniciada pelo símbolo inicial.” |
+| simplificar(texto) | Coordena as etapas e devolve o histórico para a interface. | “Esta função organiza o pipeline; a interface apresenta o histórico calculado.” |
+
+</details>
+
+<details>
+<summary><strong>app.py — interface</strong></summary>
+
+| Método | Responsabilidade |
+| --- | --- |
+| App.__init__() | Inicializa a janela e o estado da navegação. |
+| App._montar() | Monta entrada, explicações, resultado e controles. |
+| App.exemplo() | Carrega a gramática de demonstração. |
+| App.executar() | Chama a simplificação e apresenta erros de entrada. |
+| App.ir(d) | Navega entre etapas sem ultrapassar os limites. |
+| App._set(widget, texto) | Atualiza um campo de texto somente para leitura. |
+| App.mostrar() | Exibe os dados da etapa selecionada. |
+| Bloco if __name__ == "__main__" | Inicia o loop de eventos ao executar o arquivo diretamente. |
+
+</details>
+
+<details>
+<summary><strong>testes.py — funções auxiliares</strong></summary>
+
+| Função | Responsabilidade |
+| --- | --- |
+| final(texto) | Retorna a gramática produzida pela última etapa. |
+| conj(texto) | Separa as linhas em conjunto para comparar sem depender da ordem. |
+
+</details>
+
+## Estrutura
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| [app.py](app.py) | Interface gráfica Tkinter e navegação pelas etapas. |
+| [glc.py](glc.py) | Leitura, representação e algoritmos de simplificação. |
+| [testes.py](testes.py) | Testes automatizados executados pela linha de comando. |
+
+## Complexidade
+
+As buscas de alcançabilidade e de fecho unitário são polinomiais. Os cálculos por ponto fixo de anuláveis e geradores podem exigir várias passagens pelas produções. A eliminação de ε pode gerar até 2^k variantes em uma produção com k ocorrências anuláveis; esse crescimento exponencial vem da enumeração de todas as combinações.
+
+## Limitações
+
+- Não-terminais devem ter apenas uma letra maiúscula; nomes como Expr não são reconhecidos.
+- Cada caractere do lado direito é interpretado individualmente. Não há sintaxe para terminais ou não-terminais com vários caracteres.
+- Comentários dentro das regras não são suportados.
+- O símbolo inicial substituto precisa estar disponível no alfabeto de letras maiúsculas suportado.
+
+## Testes
+
+Execute:
+
+~~~bash
+python testes.py
+~~~
+
+Os testes atuais verificam símbolos inúteis, regras unitárias, preservação de ε e execução do exemplo da interface. A saída dos testes é configurada para UTF-8 para permitir imprimir ε em terminais do Windows.
+
+---
+
+**Trabalho acadêmico · Linguagens Formais e Compiladores · UNISC**
+
