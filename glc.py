@@ -86,23 +86,30 @@ def eh_nt(s):
 def anulaveis(g):
     """Calcula por ponto fixo os não-terminais que podem derivar ε.
 
-    Começa pelos que têm produção ε explícita e acrescenta aqueles cuja
-    produção é formada inteiramente por símbolos já identificados como
-    anuláveis. Repete até nenhuma descoberta nova ocorrer.
+    Rodada 1: entram os que têm produção ε explícita (A -> ε).
+    Rodadas seguintes: entram aqueles com alguma produção formada só por
+    símbolos que já eram anuláveis na rodada anterior.
+    Para quando uma rodada não descobre nada novo.
+    Retorna o conjunto e o histórico das rodadas para a explicação visual.
     """
-    A = {n for n, ps in g.items() if [EPS] in ps}
-    mudou = True
-    while mudou:
-        mudou = False
+    A = set()
+    rodada = 0
+    historico = []
+    while True:
+        novos = []
         for n, ps in g.items():
             if n in A:
                 continue
             for p in ps:
-                if p != [EPS] and all(s in A for s in p):
-                    A.add(n)
-                    mudou = True
+                if p == [EPS] or all(s in A for s in p):
+                    novos.append(n)
                     break
-    return A
+        if not novos:
+            break
+        A.update(novos)
+        rodada += 1
+        historico.append((rodada, sorted(novos)))
+    return A, historico
 
 
 def eliminar_epsilon(inicial, g, passos):
@@ -112,7 +119,9 @@ def eliminar_epsilon(inicial, g, passos):
     cria outro símbolo inicial para preservar a possibilidade de gerar ε.
     """
     g = copia(g)
-    A = anulaveis(g)
+    A, hist = anulaveis(g)
+    for r, novos in hist:
+        passos.append(f"Rodada {r}: passam a ser anuláveis {{{', '.join(novos)}}}")
     passos.append(f"Não-terminais anuláveis (derivam ε): {{{', '.join(sorted(A)) or '∅'}}}")
 
     nova = {}

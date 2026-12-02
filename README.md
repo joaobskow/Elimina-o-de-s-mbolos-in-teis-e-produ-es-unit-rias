@@ -34,7 +34,7 @@ No diretório do projeto, execute:
 python app.py
 ~~~
 
-Digite uma produção por linha, clique em **Executar algoritmo** e navegue usando **Anterior** e **Próxima**. Para executar os testes:
+Digite uma produção por linha (ou escolha uma gramática pronta em **Carregar exemplo**), clique em **Executar algoritmo** e navegue usando **Anterior** e **Próxima**. Em cada etapa, a gramática mostra em **verde** as produções criadas e, abaixo, em **vermelho riscado**, as produções removidas em relação à etapa anterior. Para executar os testes:
 
 ~~~bash
 python testes.py
@@ -107,7 +107,7 @@ As docstrings correspondentes também estão junto das funções no código. As 
 
 | Função | Responsabilidade | Como explicar |
 | --- | --- | --- |
-| anulaveis(g) | Encontra por ponto fixo os não-terminais que derivam ε. | “Começamos pelas regras vazias e descobrimos os demais em rodadas.” |
+| anulaveis(g) | Encontra por ponto fixo os não-terminais que derivam ε e guarda as rodadas. | “Começamos pelas regras vazias e descobrimos os demais em rodadas.” |
 | eliminar_epsilon(inicial, g, passos) | Cria variantes omitindo símbolos anuláveis e trata o inicial anulável. | “Geramos as combinações de remoção e preservamos ε com um novo inicial quando necessário.” |
 | fecho_unitario(g) | Busca símbolos alcançáveis por regras unitárias. | “As variáveis são nós de um grafo e as regras unitárias são arestas.” |
 | eliminar_unitarias(inicial, g, passos) | Copia produções não unitárias pelo fecho e descarta as unitárias. | “Substituímos cadeias de regras unitárias pelas alternativas alcançadas.” |
@@ -126,11 +126,13 @@ As docstrings correspondentes também estão junto das funções no código. As 
 | --- | --- |
 | App.__init__() | Inicializa a janela e o estado da navegação. |
 | App._montar() | Monta entrada, explicações, resultado e controles. |
-| App.exemplo() | Carrega a gramática de demonstração. |
+| App.carregar_exemplo() | Coloca na entrada o exemplo escolhido na lista e limpa o resultado anterior. |
 | App.executar() | Chama a simplificação e apresenta erros de entrada. |
 | App.ir(d) | Navega entre etapas sem ultrapassar os limites. |
 | App._set(widget, texto) | Atualiza um campo de texto somente para leitura. |
 | App.mostrar() | Exibe os dados da etapa selecionada. |
+| separar_producoes(texto) | Quebra o texto da gramática em pares (lado esquerdo, alternativa) para comparar etapas. |
+| App._mostrar_gramatica(atual, anterior) | Compara com a etapa anterior: produção nova em verde, removida em vermelho riscado. |
 | Bloco if __name__ == "__main__" | Inicia o loop de eventos ao executar o arquivo diretamente. |
 
 </details>
@@ -151,6 +153,7 @@ As docstrings correspondentes também estão junto das funções no código. As 
 | --- | --- |
 | [app.py](app.py) | Interface gráfica Tkinter e navegação pelas etapas. |
 | [glc.py](glc.py) | Leitura, representação e algoritmos de simplificação. |
+| [exemplos.py](exemplos.py) | Gramáticas de exemplo mostradas na lista "Carregar exemplo". |
 | [testes.py](testes.py) | Testes automatizados executados pela linha de comando. |
 
 ## Complexidade

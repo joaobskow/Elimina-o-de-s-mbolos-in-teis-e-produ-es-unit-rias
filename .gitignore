@@ -1,0 +1,9 @@
+# arquivos gerados automaticamente pelo Python
+__pycache__/
+*.pyc
+
+# ambientes virtuais e configurações de editor
+.venv/
+venv/
+.vscode/
+.idea/
