@@ -141,8 +141,8 @@ def eliminar_epsilon(inicial, g, passos):
                         if rem:
                             passos.append(f"  {n} -> {''.join(p)}  gera  {n} -> {''.join(q)}")
     if inicial in A:
-        # S deriva ε: a linguagem contém ε, então mantemos S -> ε
-        livre = next(c for c in "ZYXWVUTQPONMLKJIHGFEDCBA" if c not in nova)
+        # S deriva ε: a linguagem contém ε, então criamos um novo inicial Z -> S | ε
+        livre = next(c for c in "ZYXWVUTRQPONMLKJIHGFEDCBA" if c not in nova)
         nova[livre] = [[inicial], [EPS]]
         passos.append(
             f"{inicial} é anulável (ε ∈ L). Novo símbolo inicial {livre} -> {inicial} | ε"
@@ -165,7 +165,7 @@ def fecho_unitario(g):
         f = {a}
         fila = [a]
         while fila:
-            x = fila.pop()
+            x = fila.pop(0)
             for p in g.get(x, []):
                 if len(p) == 1 and eh_nt(p[0]) and p[0] not in f:
                     f.add(p[0])
